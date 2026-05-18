@@ -35,7 +35,15 @@ function PulsingDot({ color = '#ef4444', size = 7 }: { color?: string; size?: nu
 }
 
 /* ── Mobile Menu ──────────────────────────── */
-function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MobileMenu({
+  open,
+  onClose,
+  activeSection,
+}: {
+  open: boolean;
+  onClose: () => void;
+  activeSection: string;
+}) {
   if (!open) return null;
   return (
     <div
@@ -52,17 +60,27 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       }}
       onClick={onClose}
     >
-      {['Features', 'How It Works', 'Architecture', 'Pricing'].map((l) => (
-        <a
-          className="tags"
-          key={l}
-          href={`#${l.toLowerCase().replace(/ /g, '-')}`}
-          style={{ fontSize: 20, fontWeight: 600 }}
-          onClick={onClose}
-        >
-          {l}
-        </a>
-      ))}
+      {['Features', 'How It Works', 'Architecture', 'Pricing'].map((l) => {
+        const sectionId = l.toLowerCase().replace(/ /g, '-');
+        const isActive = activeSection === sectionId;
+        return (
+          <a
+            className="tags"
+            key={l}
+            href={`#${sectionId}`}
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              color: isActive ? '#38bdf8' : undefined,
+              textShadow: isActive ? '0 0 12px rgba(56, 189, 248, 0.6)' : undefined,
+              transition: 'color 0.2s',
+            }}
+            onClick={onClose}
+          >
+            {l}
+          </a>
+        );
+      })}
     </div>
   );
 }
@@ -188,6 +206,36 @@ export default function LandingPage() {
   const [epsCount, setEpsCount] = useState(847);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
+
+  useEffect(() => {
+    const sections = ['features', 'how-it-works', 'architecture', 'pricing'];
+    const observerOptions = {
+      root: null,
+      rootMargin: '-20% 0px -60% 0px',
+      threshold: 0.1,
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          setActiveSection(entry.target.id);
+        }
+      });
+    }, observerOptions);
+
+    sections.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => {
+      sections.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) observer.unobserve(el);
+      });
+    };
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -291,7 +339,11 @@ export default function LandingPage() {
         </div>
       )}
 
-      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <MobileMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        activeSection={activeSection}
+      />
 
       {/* ── NAVBAR ──────────────────────── */}
       <nav className="sticky top-0 z-50 h-14 sm:h-16 px-4 sm:px-6 lg:px-[5vw] flex items-center justify-between bg-[rgba(5,10,20,0.85)] backdrop-blur-[16px] border-b border-border">
@@ -303,22 +355,32 @@ export default function LandingPage() {
         </span>
 
         <div className="hidden md:flex items-center gap-7">
-          {['Features', 'How It Works', 'Architecture', 'Pricing'].map((l) => (
-            <a
-              key={l}
-              href={`#${l.toLowerCase().replace(/ /g, '-')}`}
-              style={{
-                fontSize: 13,
-                color: 'var(--muted)',
-                textDecoration: 'none',
-                transition: 'color 0.2s',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#f1f5f9')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--muted)')}
-            >
-              {l}
-            </a>
-          ))}
+          {['Features', 'How It Works', 'Architecture', 'Pricing'].map((l) => {
+            const sectionId = l.toLowerCase().replace(/ /g, '-');
+            const isActive = activeSection === sectionId;
+            return (
+              <a
+                key={l}
+                href={`#${sectionId}`}
+                style={{
+                  fontSize: 13,
+                  color: isActive ? '#38bdf8' : 'var(--muted)',
+                  fontWeight: isActive ? 600 : 400,
+                  textDecoration: 'none',
+                  transition: 'color 0.2s, text-shadow 0.2s',
+                  textShadow: isActive ? '0 0 8px rgba(56, 189, 248, 0.5)' : 'none',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isActive) e.currentTarget.style.color = '#f1f5f9';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) e.currentTarget.style.color = 'var(--muted)';
+                }}
+              >
+                {l}
+              </a>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
